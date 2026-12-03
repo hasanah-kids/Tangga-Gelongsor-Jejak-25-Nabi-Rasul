@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jejak 25 Nabi &amp; Rasul — Permainan Tangga &amp; Gelongsor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (mesra kanak-kanak) & Nunito (mudah dibaca) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #fdf8ee;
+      --gold: #f59e0b;
+      --emerald: #059669;
+      --teal: #0d9488;
+      --royal: #4f46e5;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(251, 191, 36, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.14) 0%, transparent 45%);
+      color: #1e293b;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Kontena Papan Permainan 10x10 */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 20px;
+      padding: 8px;
+      background: linear-gradient(135deg, #0f766e, #065f46, #115e59);
+      box-shadow:
+        0 18px 40px -12px rgba(6, 78, 59, 0.35),
+        inset 0 2px 4px rgba(255, 255, 255, 0.25);
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+
+    .tile {
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2px 3px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .tile:hover {
+      filter: brightness(1.05);
+      z-index: 5;
+    }
+
+    .tile-num {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.55rem, 1.45vw, 0.85rem);
+      line-height: 1;
+      z-index: 2;
+    }
+
+    .tile-badge {
+      font-size: clamp(0.55rem, 1.5vw, 0.95rem);
+      line-height: 1;
+      z-index: 2;
+      align-self: flex-end;
+    }
+
+    .tile-label {
+      font-size: clamp(0.36rem, 0.78vw, 0.56rem);
+      font-weight: 800;
+      line-height: 1.05;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 2;
+      padding: 1px 2px;
+      border-radius: 4px;
+    }
+
+    /* Lapisan SVG Tangga & Gelongsor */
+    .board-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Lapisan Buah Permainan (Pawns) */
+    .tokens-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .player-token {
+      position: absolute;
+      width: 7.2%;
+      height: 7.2%;
+      transform: translate(-50%, -50%);
+      transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35);
+      font-size: clamp(0.75rem, 1.8vw, 1.15rem);
+      z-index: 25;
+    }
+
+    .player-token.active-turn {
+      animation: tokenPulse 1.3s infinite ease-in-out;
+      z-index: 30;
+    }
+
+    @keyframes tokenPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65), 0 4px 10px rgba(15, 23, 42, 0.35); }
+      50% { transform: translate(-50%, -58%) scale(1.16); box-shadow: 0 0 0 8px rgba(245, 158, 11, 0), 0 8px 14px rgba(15, 23, 42, 0.35); }
+    }
+
+    /* Kad Langkah 3D Flip */
+    .card-scene {
+      perspective: 1000px;
+      width: 100%;
+      height: 176px;
+    }
+
+    .step-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .step-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.2);
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%);
+      border: 3px solid #fcd34d;
+      color: #ffffff;
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 3px solid #f59e0b;
+      transform: rotateY(180deg);
+      color: #78350f;
+    }
+
+    /* Butang Permainan Bergaya Gelembung */
+    .btn-game {
+      font-family: 'Fredoka', sans-serif;
+      transition: all 0.16s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .btn-game:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .btn-game:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .btn-game:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Animasi Konfeti Kemenangan */
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 14px;
+      top: -20px;
+      z-index: 100;
+      pointer-events: none;
+      border-radius: 3px;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      to {
+        transform: translateY(105vh) rotate(720deg);
+        opacity: 0.2;
+      }
+    }
+
+    /* Bar Skrol Kemas */
+    .nice-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .nice-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 10px;
+    }
+    .nice-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER UTAMA -->
+  <header class="w-full bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-800 text-white shadow-lg border-b-4 border-amber-400">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center text-2xl shadow-md border-2 border-white">
+          🕌
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-bold tracking-wide leading-tight text-amber-300 drop-shadow-sm">
+            Jejak 25 Nabi &amp; Rasul
+          </h1>
+          <p class="text-[11px] sm:text-xs text-emerald-100 font-semibold">
+            Permainan Tangga &amp; Gelongsor • Belajar Kisah &amp; Teladan Sambil Bermain
+          </p>
+        </div>
+      </div>
+
+      <!-- Butang Utiliti Atas -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-book" class="btn-game bg-amber-400 hover:bg-amber-300 text-emerald-950 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <span>📖</span> <span class="hidden sm:inline">Buku 25 Nabi</span><span class="sm:hidden">25 Nabi</span>
+        </button>
+        <button id="btn-rules" class="btn-game bg-teal-600 hover:bg-teal-500 text-white border border-teal-400 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1">
+          <span>📜</span> <span class="hidden sm:inline">Cara Main</span>
+        </button>
+        <button id="btn-sound" title="Bunyi Hidup/Mati" class="btn-game bg-emerald-900 hover:bg-emerald-700 text-amber-300 border border-emerald-600 px-2.5 py-1.5 rounded-xl text-sm">
+          🔊
+        </button>
+        <button id="btn-restart" title="Permainan Baru" class="btn-game bg-rose-500 hover:bg-rose-400 text-white px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold">
+          🔄
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KANDUNGAN UTAMA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-5 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- BAHAGIAN PAPAN PERMAINAN (Kiri / Tengah) -->
+    <section class="lg:col-span-7 xl:col-span-8 flex flex-col items-center w-full">
+      <!-- Sepanduk Pemberitahuan Pantas (Toast Dalam Halaman) -->
+      <div id="status-banner" class="w-full max-w-[680px] mb-2.5 px-4 py-2 rounded-2xl bg-white border-2 border-emerald-200 shadow-sm flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-emerald-900">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="status-icon" class="text-lg shrink-0">✨</span>
+          <span id="status-text" class="truncate">Selamat datang! Pilih pemain untuk memulakan pengembaraan ilmu.</span>
+        </div>
+        <span id="turn-badge" class="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">
+          Giliran: -
+        </span>
+      </div>
+
+      <!-- Papan 10x10 -->
+      <div class="board-wrapper">
+        <div class="board-inner">
+          <div id="board-grid" class="board-grid"></div>
+          <!-- Lapisan SVG untuk Tangga & Gelongsor -->
+          <svg id="board-svg" class="board-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+          <!-- Lapisan Token Pemain -->
+          <div id="tokens-layer" class="tokens-layer"></div>
+        </div>
+      </div>
+
+      <!-- Petunjuk Ringkas Ikon Papan -->
+      <div class="w-full max-w-[680px] mt-2.5 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-[11px] sm:text-xs font-bold text-slate-600 bg-white/85 px-3 py-2 rounded-xl border border-slate-200">
+        <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span> Tangga (Amalan Mulia)</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-rose-500"></span> Gelongsor (Sifat Dijauhi)</span>
+        <span class="flex items-center gap-1"><span>❓</span> Petak Kad Soalan</span>
+        <span class="flex items-center gap-1"><span>🌟</span> Ketik petak untuk info Nabi</span>
+      </div>
+    </section>
+
+    <!-- PANEL KAWALAN & KAD LANGKAH (Kanan) -->
+    <aside class="lg:col-span-5 xl:col-span-4 w-full flex flex-col gap-3.5">
+
+      <!-- DEK KAD LANGKAH (Pengganti Dadu) -->
+      <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-amber-200">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-base sm:text-lg font-bold text-emerald-900 flex items-center gap-1.5">
+            <span>🃏</span> Kad Langkah
+          </h2>
+          <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">
+            Pengganti Dadu
+          </span>
+        </div>
+
+        <!-- Kad 3D Boleh Diterbalikkan -->
+        <div class="card-scene mb-3">
+          <div id="step-card" class="step-card" role="button" tabindex="0" aria-label="Ambil Kad Langkah">
+            <!-- Belakang Kad -->
+            <div class="card-face card-back text-center">
+              <div class="text-3xl mb-1">🌙</div>
+              <div class="font-display text-xl font-bold tracking-wide text-amber-300">KAD LANGKAH</div>
+              <div class="text-xs text-emerald-100 mt-1 font-semibold">Ketik kad atau butang di bawah untuk melangkah</div>
+              <div class="mt-2 px-3 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">1 – 6 Langkah + Teladan</div>
+            </div>
+            <!-- Hadapan Kad (Hasil Cabutan) -->
+            <div class="card-face card-front text-center">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Maju Ke Hadapan</div>
+              <div id="card-number" class="font-display text-5xl font-bold text-emerald-700 leading-none my-1">6</div>
+              <div id="card-steps-label" class="text-xs font-extrabold text-amber-800 bg-amber-200/80 px-2.5 py-0.5 rounded-full">6 Langkah</div>
+              <p id="card-wisdom" class="text-[11px] sm:text-xs font-bold text-slate-700 mt-2 leading-snug line-clamp-2">
+                "Sabar itu separuh daripada iman."
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-draw-card" class="btn-game w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-white text-base sm:text-lg font-bold tracking-wide flex items-center justify-center gap-2">
+          <span>✨</span> <span id="btn-draw-text">Ambil Kad Langkah</span>
+        </button>
+      </div>
+
+      <!-- SENARAI PEMAIN & KEDUDUKAN -->
+      <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-emerald-100">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-base font-bold text-emerald-900 flex items-center gap-1.5">
+            <span>👥</span> Kedudukan Pemain
+          </h2>
+          <span class="text-xs font-bold text-slate-400">Sasaran: Petak 100</span>
+        </div>
+        <div id="players-list" class="space-y-2"></div>
+      </div>
+
+      <!-- LOG PERJALANAN -->
+      <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-slate-100">
+        <h2 class="text-sm font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+          <span>📝</span> Catatan Pengembaraan
+        </h2>
+        <div id="game-log" class="nice-scroll max-h-36 overflow-y-auto space-y-1.5 text-xs font-semibold text-slate-600 pr-1"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL 1: TETAPAN MULA PERMAINAN -->
+  <div id="modal-setup" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-4 border-amber-400 relative overflow-hidden">
+      <div class="text-center mb-4">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-100 text-3xl mb-2 border-2 border-emerald-300">
+          🕌
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-emerald-900">Jejak 25 Nabi &amp; Rasul</h2>
+        <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
+          Kenali kisah &amp; teladan 25 Nabi sambil mendaki tangga kebaikan!
+        </p>
+      </div>
+
+      <!-- Pilihan Bilangan Pemain -->
+      <div class="mb-4">
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-emerald-800 mb-2">Pilih Mod Permainan:</label>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="mode-selector">
+          <button type="button" data-mode="ai" class="mode-btn btn-game py-2 px-2 rounded-xl text-xs font-bold border-2 bg-emerald-600 text-white border-emerald-700">
+            🤖 1 vs AI
+          </button>
+          <button type="button" data-mode="2" class="mode-btn btn-game py-2 px-2 rounded-xl text-xs font-bold border-2 bg-slate-100 text-slate-700 border-slate-200">
+            👦👧 2 Pemain
+          </button>
+          <button type="button" data-mode="3" class="mode-btn btn-game py-2 px-2 rounded-xl text-xs font-bold border-2 bg-slate-100 text-slate-700 border-slate-200">
+            👨‍👩‍👧 3 Pemain
+          </button>
+          <button type="button" data-mode="4" class="mode-btn btn-game py-2 px-2 rounded-xl text-xs font-bold border-2 bg-slate-100 text-slate-700 border-slate-200">
+            👨‍👩‍👧‍👦 4 Pemain
+          </button>
+        </div>
+      </div>
+
+      <!-- Input Nama Pemain -->
+      <div id="player-inputs" class="space-y-2 mb-5"></div>
+
+      <button id="btn-start-game" class="btn-game w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-lg font-bold tracking-wide">
+        🚀 Bismillah, Mula Bermain!
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: KAD SOALAN (KUIZ 25 NABI) -->
+  <div id="modal-question" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-4 border-indigo-400">
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold flex items-center gap-1">
+          <span>❓</span> KAD SOALAN 25 NABI
+        </span>
+        <span id="q-player-tag" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200"></span>
+      </div>
+
+      <div class="bg-indigo-50/70 rounded-2xl p-4 border border-indigo-100 mb-4">
+        <div id="q-prophet-chip" class="text-[11px] font-extrabold text-indigo-600 uppercase tracking-wider mb-1">Kisah Nabi</div>
+        <h3 id="q-text" class="text-base sm:text-lg font-bold text-slate-800 leading-snug"></h3>
+      </div>
+
+      <div id="q-options" class="space-y-2.5 mb-4"></div>
+
+      <!-- Maklum Balas Jawapan -->
+      <div id="q-feedback" class="hidden rounded-2xl p-3.5 text-sm font-bold mb-4"></div>
+
+      <button id="btn-q-continue" class="hidden btn-game w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base">
+        Teruskan Permainan ➡️
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 3: INFO TANGGA / GELONGSOR / NABI -->
+  <div id="modal-event" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div id="event-card" class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-4 border-emerald-400 text-center">
+      <div id="event-emoji" class="text-5xl mb-2">🪜</div>
+      <div id="event-badge" class="inline-block px-3 py-0.5 rounded-full text-xs font-extrabold mb-2">TANGGA KEBAIKAN</div>
+      <h3 id="event-title" class="text-xl sm:text-2xl font-bold text-slate-800 mb-1.5"></h3>
+      <p id="event-desc" class="text-sm text-slate-600 font-semibold leading-relaxed mb-4"></p>
+      <button id="btn-event-ok" class="btn-game w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base">
+        Alhamdulillah, Teruskan!
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 4: BUKU 25 NABI & RASUL -->
+  <div id="modal-book" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl border-4 border-amber-400 overflow-hidden">
+      <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-amber-300">📖 Buku Ringkas 25 Nabi &amp; Rasul</h2>
+          <p class="text-xs text-emerald-100">Kenali nama, mukjizat &amp; teladan 25 Nabi yang wajib diketahui</p>
+        </div>
+        <button id="btn-close-book" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-lg flex items-center justify-center">✕</button>
+      </div>
+      <div id="book-grid" class="nice-scroll p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 bg-amber-50/40"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: CARA BERMAIN -->
+  <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-4 border-teal-400">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-bold text-teal-900">📜 Cara Bermain</h2>
+        <button id="btn-close-rules" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      </div>
+      <ul class="space-y-2.5 text-sm text-slate-700 font-semibold mb-5">
+        <li class="flex gap-2.5"><span class="text-lg">🃏</span><span><strong>Kad Langkah:</strong> Setiap giliran, ketik dek <em>Kad Langkah</em> untuk mendapatkan 1 hingga 6 langkah beserta kata teladan.</span></li>
+        <li class="flex gap-2.5"><span class="text-lg">🪜</span><span><strong>Tangga Kebaikan:</strong> Jika berhenti di tapak tangga amalan mulia (seperti Jujur, Sabar, Taat), pemain akan naik terus ke petak atas!</span></li>
+        <li class="flex gap-2.5"><span class="text-lg">🛝</span><span><strong>Gelongsor Peringatan:</strong> Jika berhenti di atas gelongsor sifat mazmumah (seperti Malas, Sombong), pemain akan turun ke petak bawah.</span></li>
+        <li class="flex gap-2.5"><span class="text-lg">❓</span><span><strong>Petak Kad Soalan:</strong> Jawab kuiz kisah 25 Nabi! Jawapan <strong>betul</strong> beri bonus <strong>+2 langkah &amp; 1 Bintang Ilmu ⭐</strong>. Jawapan salah undur 1 petak.</span></li>
+        <li class="flex gap-2.5"><span class="text-lg">🏆</span><span><strong>Menang di Petak 100:</strong> Pemain pertama yang sampai tepat di petak 100 akan menang. Jika langkah melebihi 100, pemain akan melantun undur semula.</span></li>
+      </ul>
+      <button id="btn-rules-ok" class="btn-game w-full py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-bold">
+        Faham, Jom Main!
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 6: KEMENANGAN -->
+  <div id="modal-win" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-amber-400 text-center">
+      <div class="text-6xl mb-2">🏆</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-emerald-800 mb-1">Masya-Allah, Tahniah!</h2>
+      <p id="win-subtitle" class="text-base font-bold text-amber-600 mb-4"></p>
+      <div id="win-scoreboard" class="bg-amber-50 rounded-2xl p-3.5 border border-amber-200 space-y-2 mb-5 text-left"></div>
+      <button id="btn-play-again" class="btn-game w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-lg font-bold">
+        🔄 Main Semula
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =====================================================================
+     * DATA PENDIDIKAN: 25 NABI & RASUL, TANGGA, GELONGSOR & BANK SOALAN
+     * =====================================================================
+     */
+
+    // Senarai lengkap 25 Nabi & Rasul beserta petak papan masing-masing
+    const PROPHETS_25 = [
+      { id: 1, tile: 2, name: "Nabi Adam a.s.", emoji: "🌿", virtue: "Bertaubat & Mengakui Kesilapan", info: "Manusia dan Nabi pertama yang diciptakan Allah SWT. Baginda mengajar kita agar segera bertaubat apabila tersilap." },
+      { id: 2, tile: 4, name: "Nabi Idris a.s.", emoji: "✍️", virtue: "Rajin Menuntut Ilmu", info: "Manusia pertama yang pandai menulis dengan pena dan menjahit pakaian. Baginda sangat tekun beribadah dan belajar." },
+      { id: 3, tile: 7, name: "Nabi Nuh a.s.", emoji: "⛵", virtue: "Tekun & Tidak Berputus Asa", info: "Berdakwah selama 950 tahun dan membina bahtera besar atas perintah Allah SWT untuk menyelamatkan orang beriman." },
+      { id: 4, tile: 10, name: "Nabi Hud a.s.", emoji: "🌬️", virtue: "Berani Menyampaikan Kebenaran", info: "Diutuskan kepada kaum 'Ad yang kuat dan sombong. Baginda mengajak mereka menyembah Allah dan bersyukur." },
+      { id: 5, tile: 13, name: "Nabi Saleh a.s.", emoji: "🐪", virtue: "Menjaga Amanah Allah", info: "Allah mengurniakan mukjizat unta betina yang keluar dari batu besar kepada kaum Thamud sebagai tanda kekuasaan-Nya." },
+      { id: 6, tile: 16, name: "Nabi Ibrahim a.s.", emoji: "🕋", virtue: "Taat, Berani & Pemurah", info: "Digelar Khalilullah (Kekasih Allah). Baginda membina Kaabah bersama Nabi Ismail a.s. dan terselamat daripada api yang sejuk." },
+      { id: 7, tile: 21, name: "Nabi Lut a.s.", emoji: "🛡️", virtue: "Menjaga Akhlak Mulia", info: "Menyeru kaumnya meninggalkan perbuatan keji dan sentiasa memuliakan tetamu yang datang berkunjung." },
+      { id: 8, tile: 23, name: "Nabi Ismail a.s.", emoji: "💧", virtue: "Taat Kepada Ibu Bapa", info: "Sangat patuh kepada perintah Allah dan bapanya. Air Zamzam memancar dekat kakinya ketika masih bayi di Makkah." },
+      { id: 9, tile: 27, name: "Nabi Ishaq a.s.", emoji: "🕊️", virtue: "Lemah Lembut & Berilmu", info: "Putera Nabi Ibrahim a.s. dan Siti Sarah yang terkenal dengan sifat tenang, pemurah serta bijaksana dalam berdakwah." },
+      { id: 10, tile: 31, name: "Nabi Ya'qub a.s.", emoji: "❤️", virtue: "Sabar & Sayang Keluarga", info: "Bapa kepada 12 orang anak termasuk Nabi Yusuf a.s. Baginda sentiasa bersangka baik kepada Allah walaupun diuji rindu." },
+      { id: 11, tile: 35, name: "Nabi Yusuf a.s.", emoji: "🌾", virtue: "Pemaaf & Amanah", info: "Bijak mentafsir mimpi dan mengurus simpanan gandum Mesir. Baginda memaafkan abang-abangnya yang pernah menzaliminya." },
+      { id: 12, tile: 38, name: "Nabi Ayyub a.s.", emoji: "🤲", virtue: "Sabar Ketika Diuji", info: "Diuji dengan kehilangan harta dan penyakit bertahun-tahun, namun lidahnya tidak pernah berhenti berzikir dan bersyukur." },
+      { id: 13, tile: 42, name: "Nabi Syu'aib a.s.", emoji: "⚖️", virtue: "Jujur Dalam Sukatan", info: "Diutuskan kepada penduduk Madyan agar berlaku adil dan tidak menipu dalam timbangan ketika berniaga." },
+      { id: 14, tile: 46, name: "Nabi Musa a.s.", emoji: "🌊", virtue: "Berani Menentang Kezaliman", info: "Dikurniakan tongkat yang boleh membelah Laut Merah dengan izin Allah untuk menyelamatkan Bani Israil daripada Firaun." },
+      { id: 15, tile: 50, name: "Nabi Harun a.s.", emoji: "🤝", virtue: "Fasih & Saling Membantu", info: "Abang kepada Nabi Musa a.s. yang fasih berbicara dan setia membantu dakwah adiknya dengan penuh kasih sayang." },
+      { id: 16, tile: 54, name: "Nabi Zulkifli a.s.", emoji: "👑", virtue: "Menepati Janji & Sabar", info: "Seorang pemimpin yang adil, berpuasa di siang hari, solat di malam hari, dan tidak pernah marah ketika mengadili rakyat." },
+      { id: 17, tile: 57, name: "Nabi Daud a.s.", emoji: "🛡️", virtue: "Kuat Beribadah & Berdikari", info: "Dikurniakan kitab Zabur, suara yang sangat merdu, dan kebolehan melembutkan besi dengan tangan kosong untuk membuat baju zirah." },
+      { id: 18, tile: 61, name: "Nabi Sulaiman a.s.", emoji: "🐜", virtue: "Bijaksana & Bersyukur", info: "Raja yang memahami bahasa semut dan burung serta menundukkan angin, namun sentiasa merendah diri kepada Allah." },
+      { id: 19, tile: 66, name: "Nabi Ilyas a.s.", emoji: "⛰️", virtue: "Tegas Mengajak Kebaikan", info: "Berdakwah dengan penuh kesungguhan agar kaumnya meninggalkan penyembahan berhala Ba'al dan kembali kepada Allah." },
+      { id: 20, tile: 70, name: "Nabi Ilyasa' a.s.", emoji: "🌱", virtue: "Meneruskan Dakwah Dengan Sabar", info: "Anak murid setia Nabi Ilyas a.s. yang menyambung usaha dakwah dengan penuh kelembutan dan kebijaksanaan." },
+      { id: 21, tile: 76, name: "Nabi Yunus a.s.", emoji: "🐋", virtue: "Bertasbih Ketika Susah", info: "Ditelan ikan Nun yang besar lalu berdoa penuh keikhlasan di dalam perut ikan hingga Allah menyelamatkannya." },
+      { id: 22, tile: 81, name: "Nabi Zakaria a.s.", emoji: "🕌", virtue: "Tidak Putus Berdoa", info: "Penjaga Maryam yang sentiasa berdoa memohon zuriat yang soleh walaupun sudah berusia lanjut, lalu dikurniakan Nabi Yahya." },
+      { id: 23, tile: 86, name: "Nabi Yahya a.s.", emoji: "📖", virtue: "Berbakti & Lembut Hati", info: "Sejak kecil lagi baginda sangat mencintai ilmu, menghormati ibu bapa, dan tidak pernah bersikap sombong." },
+      { id: 24, tile: 90, name: "Nabi Isa a.s.", emoji: "✨", virtue: "Penyayang & Zuhud", info: "Lahir tanpa bapa dengan kekuasaan Allah, boleh bercakap semasa bayi, dan dikurniakan kitab Injil." },
+      { id: 25, tile: 96, name: "Nabi Muhammad SAW", emoji: "🌟", virtue: "Al-Amin (Jujur) & Rahmat Sekalian Alam", info: "Nabi dan Rasul terakhir, penerima Al-Quran, serta contoh akhlak paling mulia untuk seluruh umat manusia." }
+    ];
+
+    // Tangga Kebaikan (Naik ke petak lebih tinggi)
+    const LADDERS = [
+      { from: 3,  to: 22, label: "Jujur",     prophet: "Nabi Muhammad SAW", desc: "Sifat jujur (Al-Amin) menjadikan kita dipercayai ramai dan disayangi Allah SWT!" },
+      { from: 8,  to: 26, label: "Taat",      prophet: "Nabi Ismail a.s.",  desc: "Taat kepada perintah Allah dan ibu bapa membawa keberkatan yang besar!" },
+      { from: 20, to: 41, label: "Sabar",     prophet: "Nabi Ayyub a.s.",   desc: "Kesabaran ketika diuji mengangkat darjat seseorang di sisi Allah SWT." },
+      { from: 28, to: 55, label: "Tekun",     prophet: "Nabi Nuh a.s.",     desc: "Usaha yang tekun tanpa putus asa pasti membuahkan kejayaan yang manis." },
+      { from: 45, to: 65, label: "Pemurah",   prophet: "Nabi Ibrahim a.s.", desc: "Suka berkongsi dan memuliakan tetamu membuka pintu rezeki yang luas." },
+      { from: 58, to: 77, label: "Pemaaf",    prophet: "Nabi Yusuf a.s.",   desc: "Hati yang pemaaf dan amanah menjadikan hidup sentiasa tenang dan mulia." },
+      { from: 71, to: 92, label: "Berani",    prophet: "Nabi Musa a.s.",    desc: "Berani berkata benar dan membantu golongan lemah ialah ciri anak soleh!" },
+      { from: 80, to: 97, label: "Bijaksana", prophet: "Nabi Sulaiman a.s.",desc: "Ilmu dan kebijaksanaan yang disertai rasa syukur membawa kita ke puncak kejayaan!" }
+    ];
+
+    // Gelongsor Peringatan (Turun ke petak lebih rendah)
+    const SLIDES = [
+      { from: 17, to: 6,  label: "Malas Belajar",    desc: "Eh, jangan malas belajar! Contohi Nabi Idris a.s. yang rajin menuntut ilmu." },
+      { from: 34, to: 14, label: "Bercakap Bohong",  desc: "Bercakap bohong merosakkan kepercayaan. Mari amalkan sifat jujur setiap hari." },
+      { from: 49, to: 30, label: "Kedekut",          desc: "Sifat kedekut menjauhkan kita daripada kawan. Jom rajin bersedekah!" },
+      { from: 62, to: 39, label: "Cepat Marah",      desc: "Apabila marah, tarik nafas dan beristighfar seperti teladan Nabi Zulkifli a.s." },
+      { from: 74, to: 53, label: "Sombong",          desc: "Jangan bersikap sombong! Nabi Sulaiman a.s. yang kaya pun sentiasa merendah diri." },
+      { from: 87, to: 67, label: "Putus Asa",        desc: "Orang beriman tidak berputus asa daripada rahmat Allah. Cuba lagi dengan semangat!" },
+      { from: 95, to: 75, label: "Lalai Solat",      desc: "Solat itu tiang agama! Sentiasa jaga solat tepat pada waktunya ya." },
+      { from: 98, to: 79, label: "Melawan Ibu Bapa", desc: "Hampir sampai! Ingat, reda Allah terletak pada reda ibu bapa. Sentiasa hormati mereka." }
+    ];
+
+    // Petak Kad Soalan (?)
+    const QUESTION_TILES = new Set([5, 12, 19, 24, 32, 37, 43, 51, 56, 63, 69, 73, 82, 85, 89, 93, 99]);
+
+    // Kata-kata hikmah pada Kad Langkah
+    const STEP_WISDOMS = [
+      "Mulakan setiap langkah dengan ucapan Bismillah.",
+      "Contohi Nabi Idris a.s. yang rajin menulis dan membaca.",
+      "Nabi Muhammad SAW digelar Al-Amin kerana sifat jujurnya.",
+      "Senyuman kepada kawan juga satu sedekah yang mulia!",
+      "Sabar seperti Nabi Ayyub a.s. pasti dibalas kebaikan.",
+      "Bersyukur dengan nikmat Allah menambah lagi keberkatan."
+    ];
+
+    // Bank Soalan Kuiz 25 Nabi & Rasul (25 Soalan Pendidikan)
+    const QUESTIONS = [
+      { prophet: "Nabi Adam a.s.", q: "Siapakah manusia dan Nabi pertama yang diciptakan oleh Allah SWT?", options: ["Nabi Adam a.s.", "Nabi Nuh a.s.", "Nabi Ibrahim a.s."], answer: 0, note: "Nabi Adam a.s. ialah manusia pertama dan bapa kepada seluruh umat manusia." },
+      { prophet: "Nabi Idris a.s.", q: "Apakah kemahiran hebat yang mula-mula diperkenalkan oleh Nabi Idris a.s.?", options: ["Membina kapal besar", "Menulis dengan pena dan menjahit pakaian", "Membuat baju besi"], answer: 1, note: "Nabi Idris a.s. ialah manusia pertama yang menulis menggunakan pena dan menjahit pakaian." },
+      { prophet: "Nabi Nuh a.s.", q: "Apakah yang dibina oleh Nabi Nuh a.s. atas perintah Allah SWT untuk menghadapi banjir besar?", options: ["Istana kaca", "Bahtera (kapal besar)", "Menara tinggi"], answer: 1, note: "Nabi Nuh a.s. membina bahtera besar yang menyelamatkan orang beriman dan haiwan berpasangan." },
+      { prophet: "Nabi Hud a.s.", q: "Nabi Hud a.s. diutuskan oleh Allah SWT untuk berdakwah kepada kaum apakah?", options: ["Kaum 'Ad", "Kaum Madyan", "Kaum Quraish"], answer: 0, note: "Kaum 'Ad sangat kuat dan pandai membina bangunan tinggi, tetapi mereka sombong." },
+      { prophet: "Nabi Saleh a.s.", q: "Apakah mukjizat yang dikurniakan Allah kepada Nabi Saleh a.s. yang keluar dari celah batu?", options: ["Seekor burung hud-hud", "Seekor unta betina", "Seekor ikan besar"], answer: 1, note: "Unta betina yang keluar dari batu besar ialah mukjizat Nabi Saleh a.s. untuk kaum Thamud." },
+      { prophet: "Nabi Ibrahim a.s.", q: "Apakah bangunan suci yang dibina semula oleh Nabi Ibrahim a.s. bersama anaknya Nabi Ismail a.s.?", options: ["Masjidil Aqsa", "Kaabah di Makkah", "Masjid Nabawi"], answer: 1, note: "Nabi Ibrahim dan Nabi Ismail a.s. membina Kaabah sebagai kiblat umat Islam." },
+      { prophet: "Nabi Ismail a.s.", q: "Apakah nama telaga air yang memancar dekat kaki Nabi Ismail a.s. ketika baginda masih bayi?", options: ["Telaga Zamzam", "Sungai Nil", "Laut Merah"], answer: 0, note: "Air Zamzam ialah anugerah Allah kepada Siti Hajar dan Nabi Ismail a.s. di padang pasir Makkah." },
+      { prophet: "Nabi Ya'qub a.s.", q: "Berapakah bilangan anak lelaki Nabi Ya'qub a.s. termasuk Nabi Yusuf a.s.?", options: ["5 orang", "12 orang", "20 orang"], answer: 1, note: "Nabi Ya'qub a.s. mempunyai 12 orang anak lelaki." },
+      { prophet: "Nabi Yusuf a.s.", q: "Apakah sikap mulia Nabi Yusuf a.s. apabila bertemu semula dengan abang-abangnya di Mesir?", options: ["Memarahi mereka", "Memaafkan kesalahan mereka", "Menghalau mereka pulang"], answer: 1, note: "Nabi Yusuf a.s. berhati sangat mulia dan memaafkan abang-abangnya dengan ikhlas." },
+      { prophet: "Nabi Ayyub a.s.", q: "Nabi Ayyub a.s. paling terkenal sebagai contoh teladan bagi sifat apakah?", options: ["Sangat sabar menghadapi ujian", "Pandai belayar", "Pandai menunggang kuda"], answer: 0, note: "Walaupun diuji sakit dan kehilangan harta, Nabi Ayyub a.s. tetap sabar dan bersyukur." },
+      { prophet: "Nabi Syu'aib a.s.", q: "Nabi Syu'aib a.s. menasihati kaum Madyan supaya jujur dalam perkara apa?", options: ["Pertandingan larian", "Sukatan dan timbangan perniagaan", "Permainan catur"], answer: 1, note: "Islam mengajar kita sentiasa jujur dan adil apabila berniaga." },
+      { prophet: "Nabi Musa a.s.", q: "Dengan izin Allah, tongkat Nabi Musa a.s. telah membelah laut apakah?", options: ["Laut Merah", "Laut China Selatan", "Lautan Pasifik"], answer: 0, note: "Allah membelah Laut Merah agar Nabi Musa a.s. dan kaumnya dapat melintas dengan selamat." },
+      { prophet: "Nabi Harun a.s.", q: "Siapakah adik kepada Nabi Harun a.s. yang dibantunya dalam berdakwah kepada Firaun?", options: ["Nabi Daud a.s.", "Nabi Musa a.s.", "Nabi Isa a.s."], answer: 1, note: "Nabi Harun a.s. yang fasih berbicara sentiasa menemani dan membantu Nabi Musa a.s." },
+      { prophet: "Nabi Zulkifli a.s.", q: "Mengapakah baginda digelar 'Zulkifli'?", options: ["Kerana sangat kaya", "Kerana sanggup menepati janji dan amanah", "Kerana boleh terbang"], answer: 1, note: "Zulkifli bermaksud orang yang sanggup menunaikan janji: berpuasa siang, solat malam dan tidak marah." },
+      { prophet: "Nabi Daud a.s.", q: "Apakah kitab suci yang diturunkan oleh Allah SWT kepada Nabi Daud a.s.?", options: ["Kitab Zabur", "Kitab Taurat", "Kitab Injil"], answer: 0, note: "Kitab Zabur diturunkan kepada Nabi Daud a.s. yang juga mempunyai suara sangat merdu." },
+      { prophet: "Nabi Sulaiman a.s.", q: "Haiwan kecil apakah yang difahami percakapannya oleh Nabi Sulaiman a.s. lalu baginda tersenyum?", options: ["Rama-rama", "Semut", "Kumbang"], answer: 1, note: "Nabi Sulaiman a.s. mendengar raja semut menyuruh kaumnya masuk ke sarang agar tidak terpijak." },
+      { prophet: "Nabi Ilyas a.s.", q: "Apakah sifat yang patut kita contohi daripada perjuangan dakwah Nabi Ilyas a.s.?", options: ["Mudah mengalah", "Tegas dan sabar mengajak kepada kebaikan", "Suka bertengkar"], answer: 1, note: "Nabi Ilyas a.s. sentiasa bersungguh-sungguh mengajak kaumnya menyembah Allah yang Esa." },
+      { prophet: "Nabi Ilyasa' a.s.", q: "Nabi Ilyasa' a.s. ialah anak murid dan penyambung dakwah kepada Nabi siapakah?", options: ["Nabi Ilyas a.s.", "Nabi Adam a.s.", "Nabi Yunus a.s."], answer: 0, note: "Nabi Ilyasa' a.s. menyambung dakwah gurunya Nabi Ilyas a.s. dengan penuh hikmah." },
+      { prophet: "Nabi Yunus a.s.", q: "Di manakah Nabi Yunus a.s. berada ketika baginda bertasbih memohon keampunan Allah?", options: ["Di atas puncak gunung", "Di dalam perut ikan Nun yang besar", "Di dalam gua batu"], answer: 1, note: "Allah menyelamatkan Nabi Yunus a.s. kerana baginda banyak bertasbih di dalam perut ikan." },
+      { prophet: "Nabi Zakaria a.s.", q: "Siapakah nama anak lelaki yang dikurniakan kepada Nabi Zakaria a.s. selepas baginda tidak putus berdoa?", options: ["Nabi Yahya a.s.", "Nabi Yusuf a.s.", "Nabi Ismail a.s."], answer: 0, note: "Allah memakbulkan doa Nabi Zakaria a.s. dengan mengurniakan putera yang soleh iaitu Nabi Yahya a.s." },
+      { prophet: "Nabi Yahya a.s.", q: "Bagaimanakah sikap Nabi Yahya a.s. terhadap ibu bapanya sejak kecil?", options: ["Sangat berbakti dan lemah lembut", "Suka membantah", "Jarang bercakap"], answer: 0, note: "Al-Quran memuji Nabi Yahya a.s. sebagai anak yang sangat berbakti kepada kedua ibu bapanya." },
+      { prophet: "Nabi Isa a.s.", q: "Apakah mukjizat yang berlaku ketika Nabi Isa a.s. masih lagi seorang bayi dalam buaian?", options: ["Boleh berlari", "Boleh bercakap dengan fasih", "Boleh membina rumah"], answer: 1, note: "Dengan izin Allah, bayi Nabi Isa a.s. bercakap untuk mempertahankan ibunya, Maryam." },
+      { prophet: "Nabi Muhammad SAW", q: "Apakah gelaran mulia yang diberikan penduduk Makkah kepada Nabi Muhammad SAW kerana kejujurannya?", options: ["Al-Amin (Yang Dipercayai)", "Al-Faruq", "As-Siddiq"], answer: 0, note: "Sejak muda lagi, Nabi Muhammad SAW terkenal sangat jujur sehingga digelar Al-Amin." },
+      { prophet: "Nabi Muhammad SAW", q: "Apakah mukjizat teragung Nabi Muhammad SAW yang kekal hingga hari kiamat?", options: ["Tongkat", "Al-Quran al-Karim", "Bahtera"], answer: 1, note: "Al-Quran ialah panduan hidup umat Islam yang diturunkan kepada Nabi Muhammad SAW." },
+      { prophet: "25 Nabi & Rasul", q: "Berapakah bilangan Nabi dan Rasul yang wajib kita ketahui dan imani namanya?", options: ["10 orang", "25 orang", "50 orang"], answer: 1, note: "Terdapat 25 orang Nabi dan Rasul yang disebut dalam Al-Quran dan wajib kita kenali!" }
+    ];
+
+    // Profil Warna & Avatar Pemain
+    const PLAYER_PRESETS = [
+      { defaultName: "Umar",   avatar: "👦", color: "#10b981", bg: "bg-emerald-500", light: "bg-emerald-50 border-emerald-300 text-emerald-900" },
+      { defaultName: "Aisyah", avatar: "👧", color: "#ec4899", bg: "bg-pink-500",    light: "bg-pink-50 border-pink-300 text-pink-900" },
+      { defaultName: "Yusuf",  avatar: "🧢", color: "#3b82f6", bg: "bg-blue-500",    light: "bg-blue-50 border-blue-300 text-blue-900" },
+      { defaultName: "Maryam", avatar: "🌸", color: "#f59e0b", bg: "bg-amber-500",   light: "bg-amber-50 border-amber-300 text-amber-900" }
+    ];
+
+    // Palet warna ceria untuk petak papan (inspirasi papan ular tangga berwarna-warni)
+    const TILE_PALETTE = [
+      { bg: "#fef9c3", text: "#854d0e" }, // Kuning lembut
+      { bg: "#dcfce7", text: "#166534" }, // Hijau pudina
+      { bg: "#dbeafe", text: "#1e40af" }, // Biru langit
+      { bg: "#fce7f3", text: "#9d174d" }, // Merah jambu lembut
+      { bg: "#ede9fe", text: "#5b21b6" }, // Ungu lembut
+      { bg: "#ffedd5", text: "#9a3412" }  // Oren pastel
+    ];
+
+    /**
+     * =====================================================================
+     * ENJIN BUNYI (Web Audio API - Tanpa fail luar)
+     * =====================================================================
+     */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      },
+      tone(freq, duration, type = "sine", vol = 0.12, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) {}
+      },
+      cardFlip() { this.tone(520, 0.08, "triangle", 0.12); this.tone(740, 0.11, "triangle", 0.12, 0.06); },
+      hop()      { this.tone(440 + Math.random() * 140, 0.07, "sine", 0.1); },
+      ladder()   { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, "triangle", 0.14, i * 0.09)); },
+      slide()    { [620, 500, 390, 290].forEach((f, i) => this.tone(f, 0.14, "sawtooth", 0.07, i * 0.08)); },
+      question() { this.tone(587, 0.12, "sine", 0.12); this.tone(880, 0.18, "sine", 0.12, 0.12); },
+      correct()  { [523, 659, 784].forEach((f, i) => this.tone(f, 0.15, "triangle", 0.14, i * 0.08)); },
+      wrong()    { this.tone(300, 0.18, "sawtooth", 0.08); this.tone(240, 0.22, "sawtooth", 0.08, 0.14); },
+      win()      { [523, 659, 784, 659, 1046].forEach((f, i) => this.tone(f, 0.22, "triangle", 0.16, i * 0.12)); }
+    };
+
+    /**
+     * =====================================================================
+     * KEADAAN PERMAINAN (STATE)
+     * =====================================================================
+     */
+    const state = {
+      mode: "ai", // "ai", "2", "3", "4"
+      players: [],
+      currentTurn: 0,
+      isBusy: false,
+      gameOver: false,
+      usedQuestionIndices: new Set(),
+      pendingEventResolve: null
+    };
+
+    // Peta pantas untuk carian O(1)
+    const ladderMap = new Map(LADDERS.map(l => [l.from, l]));
+    const slideMap = new Map(SLIDES.map(s => [s.from, s]));
+    const prophetTileMap = new Map(PROPHETS_25.map(p => [p.tile, p]));
+
+    /**
+     * =====================================================================
+     * FUNGSI KOORDINAT PAPAN 10x10 (ZIG-ZAG / BOUSTROPHEDON)
+     * Petak 1 di kiri bawah, Petak 100 di kiri atas (seperti papan klasik)
+     * =====================================================================
+     */
+    function getTileCoords(tileNum) {
+      const clamped = Math.max(1, Math.min(100, tileNum));
+      const rowFromBottom = Math.floor((clamped - 1) / 10); // 0..9
+      const visualRow = 9 - rowFromBottom;                  // 9..0
+      const colInRow = (clamped - 1) % 10;                  // 0..9
+      const visualCol = (rowFromBottom % 2 === 0) ? colInRow : (9 - colInRow);
+      return {
+        row: visualRow,
+        col: visualCol,
+        // Pusat dalam koordinat SVG 0..1000
+        svgX: visualCol * 100 + 50,
+        svgY: visualRow * 100 + 50,
+        // Peratus untuk kedudukan token
+        pctX: visualCol * 10 + 5,
+        pctY: visualRow * 10 + 5
+      };
+    }
+
+    /**
+     * =====================================================================
+     * MEMBINA PAPAN 10x10 & LUKISAN SVG TANGGA / GELONGSOR
+     * =====================================================================
+     */
+    function buildBoard() {
+      const grid = document.getElementById("board-grid");
+      grid.innerHTML = "";
+
+      // Bina 100 petak mengikut susunan baris atas (0) ke bawah (9)
+      for (let r = 0; r < 10; r++) {
+        const rowFromBottom = 9 - r;
+        for (let c = 0; c < 10; c++) {
+          const tileNum = (rowFromBottom % 2 === 0)
+            ? rowFromBottom * 10 + c + 1
+            : rowFromBottom * 10 + (9 - c) + 1;
+
+          const tileEl = document.createElement("div");
+          tileEl.className = "tile";
+          tileEl.dataset.tile = tileNum;
+
+          // Warna latar belakang
+          const pal = TILE_PALETTE[(tileNum + r) % TILE_PALETTE.length];
+          tileEl.style.backgroundColor = pal.bg;
+          tileEl.style.color = pal.text;
+
+          // Petak Istimewa: Mula (1) & Tamat (100)
+          if (tileNum === 1) {
+            tileEl.style.background = "linear-gradient(135deg, #10b981, #059669)";
+            tileEl.style.color = "#ffffff";
+          } else if (tileNum === 100) {
+            tileEl.style.background = "linear-gradient(135deg, #f59e0b, #d97706)";
+            tileEl.style.color = "#ffffff";
+          } else if (QUESTION_TILES.has(tileNum)) {
+            tileEl.style.background = "linear-gradient(135deg, #e0e7ff, #c7d2fe)";
+            tileEl.style.color = "#3730a3";
+          }
+
+          const prophet = prophetTileMap.get(tileNum);
+          const ladder = ladderMap.get(tileNum);
+          const slide = slideMap.get(tileNum);
+
+          // Kandungan dalam petak
+          let badge = "";
+          let subLabel = "";
+
+          if (tileNum === 1) {
+            badge = "🚩";
+            subLabel = "MULA";
+          } else if (tileNum === 100) {
+            badge = "🕋";
+            subLabel = "TAMAT";
+          } else if (QUESTION_TILES.has(tileNum)) {
+            badge = "❓";
+            subLabel = "SOALAN";
+          } else if (ladder) {
+            badge = "🪜";
+            subLabel = ladder.label;
+          } else if (slide) {
+            badge = "🛝";
+            subLabel = slide.label;
+          } else if (prophet) {
+            badge = prophet.emoji;
+            subLabel = prophet.name.replace("Nabi ", "").replace(" a.s.", "").replace(" SAW", "");
+          }
+
+          tileEl.innerHTML = `
+            <div class="flex items-start justify-between w-full">
+              <span class="tile-num">${tileNum}</span>
+              ${badge ? `<span class="tile-badge">${badge}</span>` : ""}
+            </div>
+            ${subLabel ? `<div class="tile-label ${tileNum === 1 || tileNum === 100 ? 'bg-black/20 text-white' : 'bg-white/70'}">${subLabel}</div>` : ""}
+          `;
+
+          // Klik petak untuk baca info Nabi / Tangga / Gelongsor
+          tileEl.addEventListener("click", () => handleTileInspect(tileNum));
+          grid.appendChild(tileEl);
+        }
+      }
+
+      drawLaddersAndSlides();
+    }
+
+    function drawLaddersAndSlides() {
+      const svg = document.getElementById("board-svg");
+      let markup = `
+        <defs>
+          <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.28"/>
+          </filter>
+        </defs>
+      `;
+
+      // 1. Lukis Gelongsor (Slides) dahulu supaya tangga berada di atas dengan kemas
+      const slideColors = ["#ef4444", "#f97316", "#ec4899", "#8b5cf6", "#e11d48", "#f43f5e", "#d946ef", "#ef4444"];
+      SLIDES.forEach((s, idx) => {
+        const start = getTileCoords(s.from);
+        const end = getTileCoords(s.to);
+        const dx = end.svgX - start.svgX;
+        const dy = end.svgY - start.svgY;
+        const curveOffset = (idx % 2 === 0 ? 1 : -1) * 75;
+        const c1x = start.svgX + dx * 0.25 + curveOffset;
+        const c1y = start.svgY + dy * 0.25;
+        const c2x = start.svgX + dx * 0.75 - curveOffset;
+        const c2y = start.svgY + dy * 0.75;
+        const color = slideColors[idx % slideColors.length];
+        const pathD = `M ${start.svgX} ${start.svgY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${end.svgX} ${end.svgY}`;
+
+        markup += `
+          <g filter="url(#softShadow)" opacity="0.9">
+            <!-- Bingkai putih gelongsor -->
+            <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
+            <!-- Badan gelongsor -->
+            <path d="${pathD}" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round"/>
+            <!-- Garisan kilauan tengah -->
+            <path d="${pathD}" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round"/>
+            <!-- Titik mula (atas) -->
+            <circle cx="${start.svgX}" cy="${start.svgY}" r="11" fill="${color}" stroke="#ffffff" stroke-width="3"/>
+          </g>
+        `;
+      });
+
+      // 2. Lukis Tangga (Ladders)
+      LADDERS.forEach((l) => {
+        const start = getTileCoords(l.from);
+        const end = getTileCoords(l.to);
+        const dx = end.svgX - start.svgX;
+        const dy = end.svgY - start.svgY;
+        const len = Math.hypot(dx, dy);
+        // Vektor serenjang untuk dua rel tangga
+        const nx = (-dy / len) * 14;
+        const ny = (dx / len) * 14;
+
+        const r1x1 = start.svgX + nx, r1y1 = start.svgY + ny;
+        const r1x2 = end.svgX + nx,   r1y2 = end.svgY + ny;
+        const r2x1 = start.svgX - nx, r2y1 = start.svgY - ny;
+        const r2x2 = end.svgX - nx,   r2y2 = end.svgY - ny;
+
+        const steps = Math.max(4, Math.floor(len / 34));
+        let rungs = "";
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const x1 = r1x1 + (r1x2 - r1x1) * t;
+          const y1 = r1y1 + (r1y2 - r1y1) * t;
+          const x2 = r2x1 + (r2x2 - r2x1) * t;
+          const y2 = r2y1 + (r2y2 - r2y1) * t;
+          rungs += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fef08a" stroke-width="5.5" stroke-linecap="round"/>`;
+        }
+
+        markup += `
+          <g filter="url(#softShadow)" opacity="0.95">
+            ${rungs}
+            <line x1="${r1x1}" y1="${r1y1}" x2="${r1x2}" y2="${r1y2}" stroke="#047857" stroke-width="8" stroke-linecap="round"/>
+            <line x1="${r1x1}" y1="${r1y1}" x2="${r1x2}" y2="${r1y2}" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+            <line x1="${r2x1}" y1="${r2y1}" x2="${r2x2}" y2="${r2y2}" stroke="#047857" stroke-width="8" stroke-linecap="round"/>
+            <line x1="${r2x1}" y1="${r2y1}" x2="${r2x2}" y2="${r2y2}" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = markup;
+    }
+
+    /**
+     * =====================================================================
+     * PAPARAN TOKEN PEMAIN & PANEL SKOR
+     * =====================================================================
+     */
+    function renderTokens() {
+      const layer = document.getElementById("tokens-layer");
+
+      // Kira bilangan pemain di petak yang sama untuk susun offset sedikit
+      const tileGroups = {};
+      state.players.forEach((p, i) => {
+        if (!tileGroups[p.pos]) tileGroups[p.pos] = [];
+        tileGroups[p.pos].push(i);
+      });
+
+      state.players.forEach((p, idx) => {
+        let el = document.getElementById(`token-${idx}`);
+        if (!el) {
+          el = document.createElement("div");
+          el.id = `token-${idx}`;
+          el.className = "player-token";
+          el.style.backgroundColor = p.color;
+          el.textContent = p.avatar;
+          layer.appendChild(el);
+        }
+
+        const coords = getTileCoords(p.pos);
+        const group = tileGroups[p.pos];
+        const posInGroup = group.indexOf(idx);
+
+        // Offset kecil jika lebih dari seorang di petak yang sama
+        let offX = 0, offY = 0;
+        if (group.length > 1) {
+          const offsets = [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]];
+          offX = offsets[posInGroup % 4][0];
+          offY = offsets[posInGroup % 4][1];
+        }
+
+        el.style.left = `${coords.pctX + offX}%`;
+        el.style.top = `${coords.pctY + offY}%`;
+        el.classList.toggle("active-turn", idx === state.currentTurn && !state.gameOver);
+      });
+    }
+
+    function renderPlayersList() {
+      const container = document.getElementById("players-list");
+      container.innerHTML = "";
+
+      state.players.forEach((p, idx) => {
+        const isTurn = idx === state.currentTurn && !state.gameOver;
+        const card = document.createElement("div");
+        card.className = `flex items-center justify-between p-2.5 rounded-2xl border-2 transition-all ${
+          isTurn ? "bg-amber-50 border-amber-400 shadow-sm scale-[1.01]" : "bg-slate-50 border-slate-100"
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center text-lg text-white shadow-sm border-2 border-white shrink-0" style="background:${p.color}">
+              ${p.avatar}
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5 truncate">
+                <span>${p.name}</span>
+                ${p.isAI ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">AI</span>' : ''}
+                ${isTurn ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-amber-950 font-extrabold">GILIRAN</span>' : ''}
+              </div>
+              <div class="text-[11px] font-bold text-slate-500">
+                ⭐ ${p.stars} Bintang Ilmu
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-display text-lg font-bold text-emerald-700 leading-none">${p.pos}</div>
+            <div class="text-[10px] font-bold text-slate-400">/ 100</div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // Kemas kini lencana giliran atas
+      const active = state.players[state.currentTurn];
+      if (active) {
+        document.getElementById("turn-badge").textContent = `Giliran: ${active.avatar} ${active.name}`;
+      }
+    }
+
+    function setStatus(icon, text) {
+      document.getElementById("status-icon").textContent = icon;
+      document.getElementById("status-text").textContent = text;
+    }
+
+    function addLog(text) {
+      const log = document.getElementById("game-log");
+      const item = document.createElement("div");
+      item.className = "bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100";
+      item.textContent = text;
+      log.prepend(item);
+      if (log.children.length > 25) log.removeChild(log.lastChild);
+    }
+
+    const wait = (ms) => new Promise(res => setTimeout(res, ms));
+
+    /**
+     * =====================================================================
+     * ALIRAN GILIRAN & MEKANIK KAD LANGKAH
+     * =====================================================================
+     */
+    async function drawStepCard() {
+      if (state.isBusy || state.gameOver) return;
+      state.isBusy = true;
+      updateDrawButton();
+
+      const player = state.players[state.currentTurn];
+      const steps = Math.floor(Math.random() * 6) + 1;
+      const wisdom = STEP_WISDOMS[Math.floor(Math.random() * STEP_WISDOMS.length)];
+
+      // Animasi pusing Kad Langkah
+      const cardEl = document.getElementById("step-card");
+      cardEl.classList.remove("is-flipped");
+      await wait(120);
+
+      document.getElementById("card-number").textContent = steps;
+      document.getElementById("card-steps-label").textContent = `${steps} Langkah`;
+      document.getElementById("card-wisdom").textContent = `"${wisdom}"`;
+
+      SoundFX.cardFlip();
+      cardEl.classList.add("is-flipped");
+      setStatus("🃏", `${player.name} mencabut Kad Langkah: Maju ${steps} petak!`);
+      addLog(`${player.avatar} ${player.name} mendapat ${steps} langkah.`);
+
+      await wait(750);
+
+      // Gerakkan token langkah demi langkah (termasuk pantulan jika melebihi 100)
+      await movePlayerStepByStep(player, steps);
+
+      // Semak kemenangan
+      if (player.pos === 100) {
+        triggerVictory(player);
+        return;
+      }
+
+      // Semak kesan petak (Tangga, Gelongsor, atau Kad Soalan)
+      await resolveTileEffect(player);
+
+      // Semak kemenangan sekali lagi jika bonus soalan membawa ke 100
+      if (player.pos === 100) {
+        triggerVictory(player);
+        return;
+      }
+
+      // Pusing kad kembali & tukar giliran
+      await wait(450);
+      cardEl.classList.remove("is-flipped");
+      state.currentTurn = (state.currentTurn + 1) % state.players.length;
+      state.isBusy = false;
+      renderTokens();
+      renderPlayersList();
+      updateDrawButton();
+
+      const nextPlayer = state.players[state.currentTurn];
+      setStatus("🎯", `Giliran ${nextPlayer.name}! Ambil Kad Langkah untuk teruskan.`);
+
+      // Jika giliran AI, jalankan secara automatik
+      if (nextPlayer.isAI && !state.gameOver) {
+        await wait(850);
+        drawStepCard();
+      }
+    }
+
+    async function movePlayerStepByStep(player, steps) {
+      let direction = steps >= 0 ? 1 : -1;
+      let remaining = Math.abs(steps);
+
+      for (let i = 0; i < remaining; i++) {
+        if (direction === 1 && player.pos === 100) {
+          direction = -1; // Pantul undur jika melebihi 100
+        } else if (direction === -1 && player.pos === 1) {
+          break;
+        }
+        player.pos += direction;
+        SoundFX.hop();
+        renderTokens();
+        renderPlayersList();
+        await wait(240);
+      }
+    }
+
+    async function resolveTileEffect(player) {
+      // 1. Semak Tangga Kebaikan
+      if (ladderMap.has(player.pos)) {
+        const ladder = ladderMap.get(player.pos);
+        SoundFX.ladder();
+        setStatus("🪜", `Hebat! ${player.name} jumpa Tangga ${ladder.label} (${ladder.from} → ${ladder.to})!`);
+        addLog(`🪜 ${player.name} naik tangga "${ladder.label}" ke petak ${ladder.to}!`);
+
+        await showEventModal({
+          emoji: "🪜",
+          badge: "TANGGA KEBAIKAN",
+          badgeClass: "bg-emerald-100 text-emerald-800",
+          borderClass: "border-emerald-400",
+          title: `Sifat ${ladder.label} (${ladder.prophet})`,
+          desc: `${ladder.desc} ${player.name} naik dari petak ${ladder.from} ke petak ${ladder.to}!`,
+          btnText: "Alhamdulillah, Naik Tangga! ⬆️",
+          autoCloseForAI: player.isAI
+        });
+
+        player.pos = ladder.to;
+        renderTokens();
+        renderPlayersList();
+        await wait(380);
+        return;
+      }
+
+      // 2. Semak Gelongsor Peringatan
+      if (slideMap.has(player.pos)) {
+        const slide = slideMap.get(player.pos);
+        SoundFX.slide();
+        setStatus("🛝", `Oh! ${player.name} terkena Gelongsor ${slide.label} (${slide.from} → ${slide.to}).`);
+        addLog(`🛝 ${player.name} turun gelongsor "${slide.label}" ke petak ${slide.to}.`);
+
+        await showEventModal({
+          emoji: "🛝",
+          badge: "GELONGSOR PERINGATAN",
+          badgeClass: "bg-rose-100 text-rose-800",
+          borderClass: "border-rose-400",
+          title: `Jauhi Sifat: ${slide.label}`,
+          desc: `${slide.desc} ${player.name} turun dari petak ${slide.from} ke petak ${slide.to}.`,
+          btnText: "Baik, Saya Ingat! ⬇️",
+          autoCloseForAI: player.isAI
+        });
+
+        player.pos = slide.to;
+        renderTokens();
+        renderPlayersList();
+        await wait(380);
+        return;
+      }
+
+      // 3. Semak Petak Kad Soalan (?)
+      if (QUESTION_TILES.has(player.pos)) {
+        SoundFX.question();
+        setStatus("❓", `${player.name} berhenti di Petak Kad Soalan!`);
+        await handleQuestionTile(player);
+        return;
+      }
+
+      // 4. Jika berhenti di petak Nabi biasa, paparkan nota ringkas pada status bar
+      if (prophetTileMap.has(player.pos)) {
+        const p = prophetTileMap.get(player.pos);
+        setStatus(p.emoji, `${p.name}: ${p.virtue} — ${p.info}`);
+        addLog(`${p.emoji} ${player.name} singgah di petak ${p.name} (${p.virtue}).`);
+      }
+    }
+
+    /**
+     * =====================================================================
+     * SISTEM KAD SOALAN (KUIZ 25 NABI)
+     * =====================================================================
+     */
+    function getNextQuestion() {
+      if (state.usedQuestionIndices.size >= QUESTIONS.length) {
+        state.usedQuestionIndices.clear();
+      }
+      const available = [];
+      for (let i = 0; i < QUESTIONS.length; i++) {
+        if (!state.usedQuestionIndices.has(i)) available.push(i);
+      }
+      const chosenIdx = available[Math.floor(Math.random() * available.length)];
+      state.usedQuestionIndices.add(chosenIdx);
+      return QUESTIONS[chosenIdx];
+    }
+
+    function handleQuestionTile(player) {
+      return new Promise((resolve) => {
+        const qObj = getNextQuestion();
+        const modal = document.getElementById("modal-question");
+        const optionsBox = document.getElementById("q-options");
+        const feedback = document.getElementById("q-feedback");
+        const btnContinue = document.getElementById("btn-q-continue");
+
+        document.getElementById("q-player-tag").textContent = `${player.avatar} ${player.name}`;
+        document.getElementById("q-prophet-chip").textContent = `Kisah ${qObj.prophet}`;
+        document.getElementById("q-text").textContent = qObj.q;
+
+        optionsBox.innerHTML = "";
+        feedback.classList.add("hidden");
+        btnContinue.classList.add("hidden");
+
+        let answered = false;
+        let isCorrectResult = false;
+
+        const selectOption = (idx, btnEl) => {
+          if (answered) return;
+          answered = true;
+          isCorrectResult = (idx === qObj.answer);
+
+          const allBtns = optionsBox.querySelectorAll("button");
+          allBtns.forEach((b, i) => {
+            b.disabled = true;
+            if (i === qObj.answer) {
+              b.className = "w-full text-left p-3 rounded-2xl border-2 font-bold text-sm bg-emerald-100 border-emerald-500 text-emerald-900";
+            } else if (i === idx && !isCorrectResult) {
+              b.className = "w-full text-left p-3 rounded-2xl border-2 font-bold text-sm bg-rose-100 border-rose-500 text-rose-900";
+            }
+          });
+
+          feedback.classList.remove("hidden");
+          if (isCorrectResult) {
+            SoundFX.correct();
+            player.stars += 1;
+            feedback.className = "rounded-2xl p-3.5 text-xs sm:text-sm font-bold mb-4 bg-emerald-50 border-2 border-emerald-300 text-emerald-900";
+            feedback.innerHTML = `✅ <strong>Masya-Allah, Betul!</strong> Dapat +1 ⭐ Bintang Ilmu &amp; Bonus <strong>+2 langkah</strong>!<br><span class="font-semibold text-emerald-800">${qObj.note}</span>`;
+            addLog(`⭐ ${player.name} jawab betul soalan ${qObj.prophet}! (+2 langkah)`);
+          } else {
+            SoundFX.wrong();
+            feedback.className = "rounded-2xl p-3.5 text-xs sm:text-sm font-bold mb-4 bg-amber-50 border-2 border-amber-300 text-amber-900";
+            feedback.innerHTML = `💡 <strong>Cuba lagi lain kali!</strong> (Undur 1 petak)<br><span class="font-semibold text-slate-700">${qObj.note}</span>`;
+            addLog(`💡 ${player.name} belajar fakta baru tentang ${qObj.prophet}. (-1 petak)`);
+          }
+
+          btnContinue.classList.remove("hidden");
+          renderPlayersList();
+
+          // Jika AI, tutup automatik selepas seketika
+          if (player.isAI) {
+            setTimeout(() => finishQuestion(), 1800);
+          }
+        };
+
+        qObj.options.forEach((optText, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "w-full text-left p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 font-bold text-sm text-slate-700 transition-all";
+          btn.innerHTML = `<span class="inline-block w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-center leading-6 mr-2 text-xs font-extrabold">${String.fromCharCode(65 + i)}</span>${optText}`;
+          btn.addEventListener("click", () => selectOption(i, btn));
+          optionsBox.appendChild(btn);
+        });
+
+        const finishQuestion = async () => {
+          btnContinue.onclick = null;
+          modal.classList.add("hidden");
+          // Laksanakan bonus +2 atau undur -1
+          await movePlayerStepByStep(player, isCorrectResult ? 2 : -1);
+          resolve();
+        };
+
+        btnContinue.onclick = finishQuestion;
+        modal.classList.remove("hidden");
+
+        // Jika giliran AI, komputer pilih jawapan (70% tepat)
+        if (player.isAI) {
+          setTimeout(() => {
+            const aiCorrect = Math.random() < 0.72;
+            let pick = qObj.answer;
+            if (!aiCorrect) {
+              const wrongs = [0, 1, 2].filter(i => i !== qObj.answer);
+              pick = wrongs[Math.floor(Math.random() * wrongs.length)];
+            }
+            const targetBtn = optionsBox.querySelectorAll("button")[pick];
+            selectOption(pick, targetBtn);
+          }, 1100);
+        }
+      });
+    }
+
+    /**
+     * =====================================================================
+     * MODAL INFO PERISTIWA & INSPEKSI PETAK
+     * =====================================================================
+     */
+    function showEventModal({ emoji, badge, badgeClass, borderClass, title, desc, btnText, autoCloseForAI = false }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("modal-event");
+        const card = document.getElementById("event-card");
+        card.className = `bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-4 ${borderClass} text-center`;
+        document.getElementById("event-emoji").textContent = emoji;
+        const badgeEl = document.getElementById("event-badge");
+        badgeEl.textContent = badge;
+        badgeEl.className = `inline-block px-3 py-0.5 rounded-full text-xs font-extrabold mb-2 ${badgeClass}`;
+        document.getElementById("event-title").textContent = title;
+        document.getElementById("event-desc").textContent = desc;
+        const okBtn = document.getElementById("btn-event-ok");
+        okBtn.textContent = btnText;
+
+        const close = () => {
+          okBtn.onclick = null;
+          modal.classList.add("hidden");
+          resolve();
+        };
+
+        okBtn.onclick = close;
+        modal.classList.remove("hidden");
+
+        if (autoCloseForAI) {
+          setTimeout(close, 1600);
+        }
+      });
+    }
+
+    function handleTileInspect(tileNum) {
+      if (state.isBusy) return;
+      const prophet = prophetTileMap.get(tileNum);
+      const ladder = ladderMap.get(tileNum);
+      const slide = slideMap.get(tileNum);
+
+      if (prophet) {
+        showEventModal({
+          emoji: prophet.emoji,
+          badge: `PETAK ${tileNum} • TELADAN NABI`,
+          badgeClass: "bg-amber-100 text-amber-800",
+          borderClass: "border-amber-400",
+          title: `${prophet.name}`,
+          desc: `Teladan Utama: ${prophet.virtue}. ${prophet.info}`,
+          btnText: "Tutup"
+        });
+      } else if (ladder) {
+        showEventModal({
+          emoji: "🪜",
+          badge: `TANGGA: PETAK ${ladder.from} → ${ladder.to}`,
+          badgeClass: "bg-emerald-100 text-emerald-800",
+          borderClass: "border-emerald-400",
+          title: `Amalan Mulia: ${ladder.label}`,
+          desc: `${ladder.desc} (Teladan ${ladder.prophet})`,
+          btnText: "Tutup"
+        });
+      } else if (slide) {
+        showEventModal({
+          emoji: "🛝",
+          badge: `GELONGSOR: PETAK ${slide.from} → ${slide.to}`,
+          badgeClass: "bg-rose-100 text-rose-800",
+          borderClass: "border-rose-400",
+          title: `Jauhi Sifat: ${slide.label}`,
+          desc: slide.desc,
+          btnText: "Tutup"
+        });
+      } else if (QUESTION_TILES.has(tileNum)) {
+        showEventModal({
+          emoji: "❓",
+          badge: `PETAK ${tileNum} • KAD SOALAN`,
+          badgeClass: "bg-indigo-100 text-indigo-800",
+          borderClass: "border-indigo-400",
+          title: "Petak Kuiz 25 Nabi",
+          desc: "Jika berhenti di sini, jawab soalan tentang kisah 25 Nabi untuk mendapat +2 langkah bonus dan 1 Bintang Ilmu!",
+          btnText: "Tutup"
+        });
+      }
+    }
+
+    /**
+     * =====================================================================
+     * KEMENANGAN & KONFETI
+     * =====================================================================
+     */
+    function triggerVictory(winner) {
+      state.gameOver = true;
+      state.isBusy = false;
+      SoundFX.win();
+      launchConfetti();
+
+      document.getElementById("win-subtitle").textContent = `${winner.avatar} ${winner.name} telah menamatkan Jejak 25 Nabi di Petak 100!`;
+
+      const board = document.getElementById("win-scoreboard");
+      board.innerHTML = "";
+      const sorted = [...state.players].sort((a, b) => b.pos - a.pos || b.stars - a.stars);
+      sorted.forEach((p, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between text-sm font-bold bg-white px-3 py-2 rounded-xl border border-amber-100";
+        row.innerHTML = `
+          <span>${idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🎖️"} ${p.avatar} ${p.name}</span>
+          <span class="text-emerald-700">Petak ${p.pos} • ⭐ ${p.stars}</span>
+        `;
+        board.appendChild(row);
+      });
+
+      document.getElementById("modal-win").classList.remove("hidden");
+    }
+
+    function launchConfetti() {
+      const colors = ["#f59e0b", "#10b981", "#ec4899", "#3b82f6", "#8b5cf6", "#ef4444"];
+      for (let i = 0; i < 65; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${2.2 + Math.random() * 2.2}s`;
+        piece.style.animationDelay = `${Math.random() * 0.6}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 5000);
+      }
+    }
+
+    /**
+     * =====================================================================
+     * BUKU 25 NABI & TETAPAN PERMAINAN
+     * =====================================================================
+     */
+    function buildProphetsBook() {
+      const grid = document.getElementById("book-grid");
+      grid.innerHTML = "";
+      PROPHETS_25.forEach((p) => {
+        const item = document.createElement("div");
+        item.className = "bg-white rounded-2xl p-3.5 border-2 border-emerald-100 shadow-sm flex gap-3 items-start";
+        item.innerHTML = `
+          <div class="w-11 h-11 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl shrink-0">
+            ${p.emoji}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">#${p.id}</span>
+              <h3 class="font-bold text-sm text-emerald-950">${p.name}</h3>
+            </div>
+            <div class="text-xs font-extrabold text-amber-700 mt-0.5">Teladan: ${p.virtue}</div>
+            <p class="text-xs text-slate-600 font-semibold mt-1 leading-relaxed">${p.info}</p>
+          </div>
+        `;
+        grid.appendChild(item);
+      });
+    }
+
+    function renderSetupInputs() {
+      const container = document.getElementById("player-inputs");
+      container.innerHTML = "";
+      const count = state.mode === "ai" ? 2 : parseInt(state.mode, 10);
+
+      for (let i = 0; i < count; i++) {
+        const preset = PLAYER_PRESETS[i];
+        const isAI = (state.mode === "ai" && i === 1);
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2";
+        row.innerHTML = `
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg text-white shrink-0 shadow-sm" style="background:${preset.color}">
+            ${isAI ? "🤖" : preset.avatar}
+          </div>
+          <input
+            type="text"
+            id="setup-name-${i}"
+            maxlength="14"
+            value="${isAI ? "Ustaz Bot (AI)" : preset.defaultName}"
+            ${isAI ? "disabled" : ""}
+            placeholder="Nama Pemain ${i + 1}"
+            class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-bold text-slate-700 ${isAI ? 'bg-slate-100 text-slate-500' : 'bg-white'}"
+          />
+        `;
+        container.appendChild(row);
+      }
+    }
+
+    function startNewGame() {
+      const count = state.mode === "ai" ? 2 : parseInt(state.mode, 10);
+      state.players = [];
+      for (let i = 0; i < count; i++) {
+        const preset = PLAYER_PRESETS[i];
+        const isAI = (state.mode === "ai" && i === 1);
+        const inputEl = document.getElementById(`setup-name-${i}`);
+        const name = (inputEl && inputEl.value.trim()) ? inputEl.value.trim() : preset.defaultName;
+        state.players.push({
+          name,
+          avatar: isAI ? "🤖" : preset.avatar,
+          color: preset.color,
+          pos: 1,
+          stars: 0,
+          isAI
+        });
+      }
+
+      state.currentTurn = 0;
+      state.isBusy = false;
+      state.gameOver = false;
+      state.usedQuestionIndices.clear();
+
+      document.getElementById("tokens-layer").innerHTML = "";
+      document.getElementById("game-log").innerHTML = "";
+      document.getElementById("step-card").classList.remove("is-flipped");
+      document.getElementById("modal-setup").classList.add("hidden");
+      document.getElementById("modal-win").classList.add("hidden");
+
+      renderTokens();
+      renderPlayersList();
+      updateDrawButton();
+
+      const first = state.players[0];
+      setStatus("🚀", `Bismillah! Giliran ${first.name} — ketik Kad Langkah untuk bermula.`);
+      addLog("🌟 Permainan bermula di Petak 1!");
+    }
+
+    function updateDrawButton() {
+      const btn = document.getElementById("btn-draw-card");
+      const text = document.getElementById("btn-draw-text");
+      const active = state.players[state.currentTurn];
+      const disabled = state.isBusy || state.gameOver || (active && active.isAI);
+      btn.disabled = disabled;
+
+      if (active && active.isAI) {
+        text.textContent = "Komputer sedang melangkah...";
+      } else if (state.isBusy) {
+        text.textContent = "Sedang bergerak...";
+      } else {
+        text.textContent = "Ambil Kad Langkah";
+      }
+    }
+
+    /**
+     * =====================================================================
+     * PENDAFTARAN EVENT & INISIALISASI
+     * =====================================================================
+     */
+    window.addEventListener("DOMContentLoaded", () => {
+      buildBoard();
+      buildProphetsBook();
+      renderSetupInputs();
+
+      // Pilihan mod pemain
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll(".mode-btn").forEach((b) => {
+            const active = b.dataset.mode === state.mode;
+            b.className = active
+              ? "mode-btn btn-game py-2 px-2 rounded-xl text-xs font-bold border-2 bg-emerald-600 text-white border-emerald-700"
+              : "mode-btn btn-game py-2 px-2 rounded-xl text-xs font-bold border-2 bg-slate-100 text-slate-700 border-slate-200";
+          });
+          renderSetupInputs();
+        });
+      });
+
+      // Butang mula & main semula
+      document.getElementById("btn-start-game").addEventListener("click", startNewGame);
+      document.getElementById("btn-play-again").addEventListener("click", () => {
+        document.getElementById("modal-win").classList.add("hidden");
+        document.getElementById("modal-setup").classList.remove("hidden");
+      });
+      document.getElementById("btn-restart").addEventListener("click", () => {
+        document.getElementById("modal-setup").classList.remove("hidden");
+      });
+
+      // Cabut Kad Langkah (klik kad atau butang)
+      document.getElementById("btn-draw-card").addEventListener("click", drawStepCard);
+      document.getElementById("step-card").addEventListener("click", () => {
+        const active = state.players[state.currentTurn];
+        if (!state.isBusy && !state.gameOver && active && !active.isAI) {
+          drawStepCard();
+        }
+      });
+
+      // Buku 25 Nabi
+      document.getElementById("btn-book").addEventListener("click", () => {
+        document.getElementById("modal-book").classList.remove("hidden");
+      });
+      document.getElementById("btn-close-book").addEventListener("click", () => {
+        document.getElementById("modal-book").classList.add("hidden");
+      });
+
+      // Cara Bermain
+      document.getElementById("btn-rules").addEventListener("click", () => {
+        document.getElementById("modal-rules").classList.remove("hidden");
+      });
+      document.getElementById("btn-close-rules").addEventListener("click", () => {
+        document.getElementById("modal-rules").classList.add("hidden");
+      });
+      document.getElementById("btn-rules-ok").addEventListener("click", () => {
+        document.getElementById("modal-rules").classList.add("hidden");
+      });
+
+      // Kawalan Bunyi
+      document.getElementById("btn-sound").addEventListener("click", (e) => {
+        SoundFX.enabled = !SoundFX.enabled;
+        e.currentTarget.textContent = SoundFX.enabled ? "🔊" : "🔇";
+      });
+    });
+  </script>
+</body>
+</html>
